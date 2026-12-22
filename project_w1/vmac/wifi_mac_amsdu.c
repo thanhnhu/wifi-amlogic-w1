@@ -107,8 +107,9 @@ wifi_mac_amsdu_tx2drvlay(struct wifi_mac *wifimac, struct wifi_mac_amsdu_tx *ams
 
     if (wifi_mac_build_txinfo(wifimac, skbbuf, txinfo) != 0)
     {
+        /* count first, wifi_mac_complete_wbuf() frees the skb and txinfo with it */
+        wnet_vif->vif_sts.sts_tx_amsdu_drop_msdu[tid]++;
         wifi_mac_complete_wbuf(skbbuf, 0);
-        wnet_vif->vif_sts.sts_tx_amsdu_drop_msdu[txinfo->tid_index]++;
         return;
     }
 

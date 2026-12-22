@@ -707,10 +707,10 @@ bad:
     while (skbbuf != NULL) {
         next_wbuf =  os_skb_next(skbbuf);
         os_skb_next(skbbuf) = NULL;
-        wifi_mac_complete_wbuf(skbbuf, 0);
-
+        /* count first, wifi_mac_complete_wbuf() frees the skb */
         wnet_vif->vm_devstats.tx_dropped++;
         wnet_vif->vif_sts.sts_tx_non_amsdu_drop_msdu[os_skb_get_tid(skbbuf)]++;
+        wifi_mac_complete_wbuf(skbbuf, 0);
         skbbuf = next_wbuf;
     }
 

@@ -392,6 +392,7 @@ netdev_tx_t wifi_mac_hardstart(struct sk_buff *skb, struct net_device *dev)
     struct wifi_mac_tx_info *txinfo = (struct wifi_mac_tx_info *)os_skb_cb(skb);
     struct drv_txdesc *ptxdesc = NULL;
     unsigned char error = 0;
+    unsigned char tid_index = 0;
 
      if (aml_wifi_is_enable_rf_test())
          goto bad;
@@ -447,6 +448,7 @@ netdev_tx_t wifi_mac_hardstart(struct sk_buff *skb, struct net_device *dev)
         error = 8;
         goto bad;
     }
+    tid_index = os_skb_get_tid(skb);
 
     if (sta->sta_channel_switch_mode == 1) {
         error = 9;
@@ -524,7 +526,10 @@ bad:
         if (skb != NULL) {
             wnet_vif->vif_sts.sts_tx_drop_msdu++;
             wnet_vif->vm_devstats.tx_dropped++;
-            wnet_vif->vif_sts.sts_tx_tid_drop_msdu[os_skb_get_tid(skb)]++;
+            /* Do not read the TID from skb->cb here: until wifi_mac_classify() has run it
+             * holds data of the qdisc (a timestamp with fq), and indexing the counters
+             * with it corrupts vm_sta_tbl. */
+            wnet_vif->vif_sts.sts_tx_tid_drop_msdu[tid_index]++;
             os_skb_free(skb);
         }
         return 0;
